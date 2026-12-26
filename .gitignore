@@ -1,0 +1,4 @@
+/scoundrel-cli
+/bin/
+*.test
+*.out
