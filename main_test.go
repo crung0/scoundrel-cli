@@ -125,7 +125,7 @@ func TestAttackWithWeaponSubtractsWeaponValue(t *testing.T) {
 	if !slices.Equal(m.slain, want) {
 		t.Fatalf("slain = %v, want %v", m.slain, want)
 	}
-	if m.message != "You attack 3♣ with 5♦ and take 0 damage. Room cleared: press d for the next room." {
+	if m.message != "You attack 3♣ with 5♦ and take 0 damage. Room cleared: press r for the next room." {
 		t.Fatalf("message = %q", m.message)
 	}
 }
@@ -186,7 +186,7 @@ func TestHealCapsAtMax(t *testing.T) {
 	m := roomModel([]deck.Card{card(10, deck.Hearts)}, spare)
 	m.health = 15
 	m = do(t, m, 0, actionHeal)
-	if m.health != maxHealth || m.message != "You drink 10♥ and heal 5. Room cleared: press d for the next room." {
+	if m.health != maxHealth || m.message != "You drink 10♥ and heal 5. Room cleared: press r for the next room." {
 		t.Fatalf("health = %d, message = %q", m.health, m.message)
 	}
 }
@@ -196,7 +196,7 @@ func TestRunPutsRoomAtBottomInOrder(t *testing.T) {
 	next := []deck.Card{card(2, deck.Spades), card(3, deck.Spades), card(4, deck.Spades), card(5, deck.Spades)}
 	m := roomModel(hand, next...)
 
-	m = press(m, "d")
+	m = press(m, "r")
 	if !slices.Equal(m.hand, next) {
 		t.Fatalf("hand = %v, want %v", m.hand, next)
 	}
@@ -208,7 +208,7 @@ func TestRunPutsRoomAtBottomInOrder(t *testing.T) {
 	}
 
 	// Can't run twice in a row.
-	m = press(m, "d")
+	m = press(m, "r")
 	if m.room != 2 || !strings.Contains(m.message, "can't run") {
 		t.Fatalf("ran twice: room = %d, message = %q", m.room, m.message)
 	}
@@ -217,7 +217,7 @@ func TestRunPutsRoomAtBottomInOrder(t *testing.T) {
 func TestCantRunAfterActing(t *testing.T) {
 	m := roomModel([]deck.Card{card(3, deck.Spades), card(4, deck.Spades), card(5, deck.Spades)}, spare)
 	m = do(t, m, 0, actionAttack)
-	m = press(m, "d")
+	m = press(m, "r")
 	if m.room != 1 || m.message != "You can't run once you've acted. Take 2 more actions to move on." {
 		t.Fatalf("room = %d, message = %q", m.room, m.message)
 	}
@@ -241,7 +241,7 @@ func TestThreeActionsThenNextRoom(t *testing.T) {
 		t.Fatalf("selected = %d, message = %q", m.selected, m.message)
 	}
 
-	m = press(m, "d")
+	m = press(m, "r")
 	want := []deck.Card{card(6, deck.Hearts), card(7, deck.Clubs), card(8, deck.Clubs), card(9, deck.Clubs)}
 	if !slices.Equal(m.hand, want) {
 		t.Fatalf("hand = %v, want leftover card first then new ones: %v", m.hand, want)
@@ -257,7 +257,7 @@ func TestNewRoomResetsHeal(t *testing.T) {
 	m = do(t, m, 0, actionHeal)
 	m = do(t, m, 0, actionHeal)
 	m = do(t, m, 0, actionHeal)
-	m = press(m, "d")
+	m = press(m, "r")
 	if m.healedThisRoom {
 		t.Fatal("heal still used after moving to a new room")
 	}
@@ -365,7 +365,7 @@ func TestShortDeckGivesSmallerRoom(t *testing.T) {
 	for range actionsPerRoom {
 		m = do(t, m, 0, actionAttack)
 	}
-	m = press(m, "d")
+	m = press(m, "r")
 	if !slices.Equal(m.hand, []deck.Card{card(9, deck.Clubs)}) || m.deck.Len() != 0 {
 		t.Fatalf("hand = %v, deck has %d", m.hand, m.deck.Len())
 	}
@@ -496,7 +496,7 @@ func TestActionsLeftShown(t *testing.T) {
 	}
 	m = do(t, m, 0, actionAttack)
 	m = do(t, m, 0, actionAttack)
-	if s := ansi.Strip(m.renderRoomStatus()); !strings.Contains(s, "○ ○ ○ none left: press d") {
+	if s := ansi.Strip(m.renderRoomStatus()); !strings.Contains(s, "○ ○ ○ none left: press r") {
 		t.Fatalf("status = %q", s)
 	}
 }
@@ -597,5 +597,33 @@ func TestNoHighScoreWithoutStore(t *testing.T) {
 	}
 	if strings.Contains(next.(model).View(), "High score") {
 		t.Fatal("view mentions a high score with high scores off")
+	}
+}
+
+func TestRKeyRunsOrMovesOn(t *testing.T) {
+	hand := []deck.Card{card(2, deck.Spades), card(3, deck.Spades), card(4, deck.Spades), card(5, deck.Spades)}
+	m := roomModel(hand, card(6, deck.Clubs), card(7, deck.Clubs), card(8, deck.Clubs), card(9, deck.Clubs), spare)
+
+	if got := ansi.Strip(m.renderLeaveButton()); got != "  Run (r)  " {
+		t.Fatalf("button = %q in an untouched room", got)
+	}
+	m = press(m, "d") // d no longer does anything
+	if m.room != 1 || m.message != "" {
+		t.Fatalf("d acted: room = %d, message = %q", m.room, m.message)
+	}
+
+	// In a cleared room, r moves on instead of running.
+	for range actionsPerRoom {
+		m = do(t, m, 0, actionAttack)
+	}
+	if got := ansi.Strip(m.renderLeaveButton()); got != "  Next room (r)  " {
+		t.Fatalf("button = %q in a cleared room", got)
+	}
+	m = press(m, "r")
+	if m.room != 2 || m.ranLastRoom || len(m.hand) != handSize || m.hand[0] != card(5, deck.Spades) {
+		t.Fatalf("room = %d, ranLastRoom = %v, hand = %v; want room 2 keeping 5♠", m.room, m.ranLastRoom, m.hand)
+	}
+	if !strings.Contains(m.View(), "r: run / next room") {
+		t.Fatal("help line doesn't describe r")
 	}
 }

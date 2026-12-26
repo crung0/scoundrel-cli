@@ -154,17 +154,16 @@ func (m model) advance() model {
 	return m
 }
 
-// leaveRoom runs or advances, whichever is allowed, or explains why neither is.
+// leaveRoom runs or moves on, whichever is allowed, or explains why neither is.
 func (m model) leaveRoom() model {
 	switch {
 	case m.canAdvance():
 		return m.advance()
 	case m.canRun():
 		return m.run()
-	case m.state != playing:
 	case m.actionsTaken > 0:
-		m.message = fmt.Sprintf("You can't run once you've acted. Take %d more action%s to move on.",
-			actionsPerRoom-m.actionsTaken, plural(actionsPerRoom-m.actionsTaken))
+		left := actionsPerRoom - m.actionsTaken
+		m.message = fmt.Sprintf("You can't run once you've acted. Take %d more action%s to move on.", left, plural(left))
 	default:
 		m.message = "You ran from the last room, so you can't run from this one."
 	}
@@ -183,7 +182,7 @@ func (m model) selectCard() model {
 	switch {
 	case len(m.hand) == 0:
 	case m.actionsTaken >= actionsPerRoom:
-		m.message = "You've taken all your actions in this room. Press d for the next room."
+		m.message = "You've taken all your actions in this room. Press r for the next room."
 	default:
 		m.selected, m.actionCursor = m.cursor, 0
 		m = m.moveActionCursor(0)
@@ -267,7 +266,7 @@ func (m model) checkEnd() model {
 		return m
 	}
 	if m.canAdvance() {
-		m.message += " Room cleared: press d for the next room."
+		m.message += " Room cleared: press r for the next room."
 	}
 	return m
 }
@@ -419,7 +418,7 @@ func (m model) updateKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	var next model
 	switch {
-	case key.String() == "d":
+	case key.String() == "r":
 		next = m.leaveRoom()
 	case m.selected >= 0:
 		next = m.updateActionMenu(key)

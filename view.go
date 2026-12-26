@@ -195,7 +195,7 @@ func (m model) renderRoomStatus() string {
 	}
 	actions := fmt.Sprintf("%s %s %d left", labelStyle.Render("Actions"), strings.Join(pips, " "), left)
 	if left == 0 {
-		actions = fmt.Sprintf("%s %s none left: press d", labelStyle.Render("Actions"), strings.Join(pips, " "))
+		actions = fmt.Sprintf("%s %s none left: press r", labelStyle.Render("Actions"), strings.Join(pips, " "))
 	}
 	heal := "available"
 	if m.healedThisRoom {
@@ -258,15 +258,15 @@ func (m model) renderHighScore() string {
 	}
 }
 
-// renderLeaveButton shows what d does right now: run, move on, or nothing.
+// renderLeaveButton shows what r does right now: run, move on, or nothing.
 func (m model) renderLeaveButton() string {
 	switch {
 	case m.canAdvance():
-		return buttonStyle.Render("Next room (d)")
+		return buttonStyle.Render("Next room (r)")
 	case m.canRun():
-		return buttonStyle.Render("Run (d)")
+		return buttonStyle.Render("Run (r)")
 	default:
-		return disabledButtonStyle.Render("Run (d)")
+		return disabledButtonStyle.Render("Run (r)")
 	}
 }
 
@@ -303,10 +303,10 @@ func (m model) View() string {
 
 	// Below the hand: the selected card's options, or the last action's result.
 	below := messageStyle.Render(m.message)
-	help := "←/→ or 1-4: move • enter/space: select • d: run / next room • q: quit"
+	help := "←/→ or 1-4: move • enter/space: select • r: run / next room • q: quit"
 	if m.selected >= 0 {
 		below = m.renderOptions()
-		help = "←/→: choose option • enter/space: confirm • esc: back • d: run / next room • q: quit"
+		help = "←/→: choose option • enter/space: confirm • esc: back • r: run / next room • q: quit"
 	}
 
 	bottom := m.renderLeaveButton()
