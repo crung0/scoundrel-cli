@@ -1,0 +1,60 @@
+# GoReleaser builds and publishes a release when a v* tag is pushed
+# (see .github/workflows/release.yml). Docs: https://goreleaser.com
+version: 2
+
+project_name: scoundrel
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: scoundrel
+    main: .
+    binary: scoundrel
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - id: scoundrel
+    # Archive names are matched by install.sh: scoundrel_<version>_<os>_<arch>.tar.gz
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+
+homebrew_casks:
+  - name: scoundrel
+    homepage: https://github.com/crung0/scoundrel-cli
+    description: Play the Scoundrel solo card game in your terminal
+    repository:
+      owner: crung0
+      name: homebrew-tap
+      # A token that can push to crung0/homebrew-tap; the workflow's own
+      # GITHUB_TOKEN can only write to this repository.
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    commit_author:
+      name: goreleaserbot
+      email: bot@goreleaser.com
+    hooks:
+      post:
+        # The binary isn't signed by an Apple Developer ID, so clear the
+        # quarantine flag Homebrew sets or macOS will refuse to run it.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/scoundrel"]
+          end

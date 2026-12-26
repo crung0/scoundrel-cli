@@ -1,4 +1,4 @@
-module scoundrel-cli
+module github.com/crung0/scoundrel-cli
 
 go 1.23.4
 

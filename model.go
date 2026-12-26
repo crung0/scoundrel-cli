@@ -6,8 +6,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"scoundrel-cli/internal/deck"
-	"scoundrel-cli/internal/highscore"
+	"github.com/crung0/scoundrel-cli/internal/deck"
+	"github.com/crung0/scoundrel-cli/internal/highscore"
 )
 
 const (

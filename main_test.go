@@ -9,8 +9,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
-	"scoundrel-cli/internal/deck"
-	"scoundrel-cli/internal/highscore"
+	"github.com/crung0/scoundrel-cli/internal/deck"
+	"github.com/crung0/scoundrel-cli/internal/highscore"
 )
 
 func press(m model, key string) model {

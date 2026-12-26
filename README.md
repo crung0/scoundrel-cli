@@ -4,19 +4,45 @@ Play Scoundrel, the solo card game, in your terminal. Built in Go with [Bubble T
 
 Scoundrel was designed by Zach Gage and Kurt Bieg. This is an unofficial version, and a couple of its rules differ from the original (see [Rules](#rules)).
 
-## Install and run
+## Install
 
-You need Go 1.23 or newer.
+### Homebrew (macOS and Linux)
 
 ```sh
-git clone https://github.com/crung0/scoundrel-cli.git
-cd scoundrel-cli
-go run .
+brew install crung0/tap/scoundrel
 ```
 
-To build a binary instead, run `go build -o scoundrel .` and then `./scoundrel`.
+### Install script (macOS and Linux)
 
-The game needs a terminal window at least 85 columns wide and 35 rows tall.
+```sh
+curl -fsSL https://raw.githubusercontent.com/crung0/scoundrel-cli/main/install.sh | sh
+```
+
+The script downloads the latest release for your system, checks it against the release's checksums, and puts `scoundrel` in `/usr/local/bin`, or in `~/.local/bin` if `/usr/local/bin` isn't writable. To change where it goes, set `SCOUNDREL_INSTALL_DIR`. To install a specific version, set `SCOUNDREL_VERSION`, for example `SCOUNDREL_VERSION=v0.1.0`.
+
+### Download a build
+
+Builds for macOS, Linux and Windows are on the [releases page](https://github.com/crung0/scoundrel-cli/releases). The builds aren't signed with an Apple Developer ID, so if macOS blocks one you downloaded in a browser, clear the quarantine flag first:
+
+```sh
+xattr -d com.apple.quarantine ./scoundrel
+```
+
+### With Go
+
+```sh
+go install github.com/crung0/scoundrel-cli@latest
+```
+
+This needs Go 1.23 or newer and installs the command as `scoundrel-cli`.
+
+## Run
+
+```sh
+scoundrel
+```
+
+`scoundrel --version` prints the installed version. The game needs a terminal window at least 85 columns wide and 35 rows tall.
 
 ## How to play
 
@@ -85,8 +111,22 @@ When you select a card, its options show how much health each one would cost or 
 ## Development
 
 ```sh
-go test ./...
+go run .        # play from a clone
+go test ./...   # run the tests
 ```
+
+### Releasing
+
+Push a version tag to publish a release:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The [release workflow](.github/workflows/release.yml) runs [GoReleaser](https://goreleaser.com) with [`.goreleaser.yaml`](.goreleaser.yaml). It builds every platform, publishes a GitHub Release with the archives and checksums, and updates the Homebrew cask in [crung0/homebrew-tap](https://github.com/crung0/homebrew-tap). The workflow needs a `HOMEBREW_TAP_TOKEN` secret that can push to the tap repo.
+
+### Code
 
 - [`model.go`](model.go): the game state and rules.
 - [`actions.go`](actions.go): the options offered for each card.

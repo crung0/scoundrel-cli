@@ -3,7 +3,7 @@ package main
 import (
 	"fmt"
 
-	"scoundrel-cli/internal/deck"
+	"github.com/crung0/scoundrel-cli/internal/deck"
 )
 
 // action is something the player can do with a selected card.

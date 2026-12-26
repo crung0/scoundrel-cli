@@ -7,7 +7,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"scoundrel-cli/internal/deck"
+	"github.com/crung0/scoundrel-cli/internal/deck"
 )
 
 // Card content area, inside the border and padding.
