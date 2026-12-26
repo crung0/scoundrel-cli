@@ -117,14 +117,89 @@ go test ./...   # run the tests
 
 ### Releasing
 
-Push a version tag to publish a release:
+Pushing a version tag publishes a release. The [release workflow](.github/workflows/release.yml) runs [GoReleaser](https://goreleaser.com) with [`.goreleaser.yaml`](.goreleaser.yaml), which:
+
+- builds macOS, Linux and Windows for Intel and ARM
+- publishes a GitHub Release with the archives, `checksums.txt` and a changelog of commits since the last tag
+- updates the Homebrew cask in [crung0/homebrew-tap](https://github.com/crung0/homebrew-tap)
+
+The install script always fetches the latest release, so it needs no update.
+
+#### Cutting a release
+
+1. **Check `main` is ready.** Everything to ship is merged and pushed, and the latest [CI run](https://github.com/crung0/scoundrel-cli/actions/workflows/ci.yml) passed.
+
+   ```sh
+   git switch main && git pull
+   go test ./...
+   ```
+
+2. **Pick the version.** Tags follow [semantic versioning](https://semver.org) with a `v` prefix:
+
+   | Change | Bump | Example |
+   | --- | --- | --- |
+   | Bug fixes only | Patch | `v0.1.1` → `v0.1.2` |
+   | New features or rule changes | Minor | `v0.1.2` → `v0.2.0` |
+   | `v1.0.0` and later: changes that break saved data or existing behavior | Major | `v1.4.0` → `v2.0.0` |
+
+   To see the latest tag, run `git describe --tags --abbrev=0`.
+
+3. **Tag and push:**
+
+   ```sh
+   git tag -a v0.2.0 -m "v0.2.0"
+   git push origin v0.2.0
+   ```
+
+4. **Watch the release run** in the [Actions tab](https://github.com/crung0/scoundrel-cli/actions/workflows/release.yml), or from the terminal:
+
+   ```sh
+   gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId -q '.[0].databaseId')"
+   ```
+
+5. **Check that it worked:**
+
+   ```sh
+   gh release view v0.2.0                               # the release and its files
+   brew update && brew upgrade --cask scoundrel         # Homebrew picks up the new cask
+   scoundrel --version                                  # prints the new version
+   ```
+
+#### Testing release changes
+
+Before changing `.goreleaser.yaml`, check it and do a full local build. Nothing is published. GoReleaser installs with `brew install goreleaser`.
 
 ```sh
-git tag v0.1.0
-git push origin v0.1.0
+goreleaser check
+HOMEBREW_TAP_TOKEN=unused goreleaser release --snapshot --clean --skip=publish
 ```
 
-The [release workflow](.github/workflows/release.yml) runs [GoReleaser](https://goreleaser.com) with [`.goreleaser.yaml`](.goreleaser.yaml). It builds every platform, publishes a GitHub Release with the archives and checksums, and updates the Homebrew cask in [crung0/homebrew-tap](https://github.com/crung0/homebrew-tap). The workflow needs a `HOMEBREW_TAP_TOKEN` secret that can push to the tap repo.
+The builds and the generated cask end up in `dist/`. CI also runs `goreleaser check` on every push.
+
+`goreleaser check` doesn't test whether Homebrew accepts the generated cask; only installing it does. After a release that changes the cask settings, run `brew update && brew upgrade --cask scoundrel` straight away. In v0.1.0, Homebrew rejected the cask GoReleaser generated, which is why v0.1.1 exists.
+
+#### If a release fails
+
+- **The workflow failed before publishing.** Fix the problem on `main`, then delete the tag and push it again:
+
+  ```sh
+  git push origin :refs/tags/v0.2.0 && git tag -d v0.2.0
+  git tag -a v0.2.0 -m "v0.2.0" && git push origin v0.2.0
+  ```
+
+- **The release was published but something is wrong with it.** Leave it, fix the problem, and release the next patch version. People may already have installed it, and Homebrew and the install script only move forward.
+
+- **The Homebrew step failed with a 401 or 403 error.** The `HOMEBREW_TAP_TOKEN` secret has probably expired. Create a new fine-grained token limited to `crung0/homebrew-tap` with **Contents: Read and write**, then save it:
+
+  ```sh
+  gh secret set HOMEBREW_TAP_TOKEN --repo crung0/scoundrel-cli
+  ```
+
+  GoReleaser publishes the GitHub Release before it updates the tap, so the release already exists and a rerun would fail on its files. Delete the release but keep the tag, then rerun the failed job from the Actions tab:
+
+  ```sh
+  gh release delete v0.2.0 --yes
+  ```
 
 ### Code
 
